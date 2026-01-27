@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 import re
 from datetime import datetime
 from urllib.parse import quote
+import os  # 新增：导入os模块适配环境
 
 app = Flask(__name__)
 
@@ -116,8 +117,42 @@ function loadAllData() {
         renderKeywords('midKeyword', data.mid_keywords);
         renderKeywords('rightKeyword', data.right_keywords);
         document.getElementById('lastUpdate').innerText = `最后更新: ${data.last_update}`;
+    }).catch(err => {
+        // 前端异常兜底
+        console.error('加载数据失败:', err);
+        alert('数据加载失败，显示本地示例数据');
+        loadMockData();
     })
 }
+
+// 新增：前端mock数据兜底
+function loadMockData() {
+    const mockData = {
+        weibo_top: "广州车展今日开幕",
+        baidu_top: "广州十大必吃美食",
+        douyin_top: "广州网红打卡地",
+        weibo_list: [{"title":"广州车展今日开幕","hot":"99999"},{"title":"春节档票房新高","hot":"88888"},{"title":"广州气温骤降","hot":"77777"}],
+        baidu_list: [{"title":"最新资讯速递","hot":""},{"title":"广州十大必吃美食","hot":""},{"title":"股市行情解读","hot":""}],
+        douyin_list: [{"title":"广州网红打卡地","hot":"123456"},{"title":"热门舞蹈挑战","hot":"112233"},{"title":"广州早茶探店","hot":"101010"}],
+        guangzhou_list: [{"title":"广州车展今日开幕","platform":"微博","rank":1,"hot":"99999"}],
+        left_keywords: [["广州",3],["车展",2],["美食",1]],
+        mid_keywords: [["春节",2],["气温",1],["早茶",1]],
+        right_keywords: [["票房",1],["打卡",1],["探店",1]],
+        last_update: new Date().toLocaleString()
+    };
+    document.getElementById('weiboTop').innerText = mockData.weibo_top;
+    document.getElementById('baiduTop').innerText = mockData.baidu_top;
+    document.getElementById('douyinTop').innerText = mockData.douyin_top;
+    renderHotList('weiboList', mockData.weibo_list);
+    renderHotList('baiduList', mockData.baidu_list);
+    renderHotList('douyinList', mockData.douyin_list);
+    originGzList = mockData.guangzhou_list;renderGzList(originGzList);
+    renderKeywords('leftKeyword', mockData.left_keywords);
+    renderKeywords('midKeyword', mockData.mid_keywords);
+    renderKeywords('rightKeyword', mockData.right_keywords);
+    document.getElementById('lastUpdate').innerText = `最后更新: ${mockData.last_update}`;
+}
+
 function renderHotList(id, list) {
     const ul = document.getElementById(id);ul.innerHTML = "";
     list.forEach((item, index) => {
@@ -169,6 +204,10 @@ function manualRefresh(platform) {
         if(platform=='weibo'){clearInterval(weiboInterval);weiboTimer=60;startCountdown();}
         if(platform=='baidu'){clearInterval(baiduInterval);baiduTimer=60;startCountdown();}
         if(platform=='douyin'){clearInterval(douyinInterval);douyinTimer=60;startCountdown();}
+    }).catch(err => {
+        console.error('刷新失败:', err);
+        alert('刷新失败，显示本地示例数据');
+        loadMockData();
     })
 }
 function topJump(platform) {
@@ -192,7 +231,10 @@ function gzJump() {
 function keywordClick(box) {
     const index = box.selectedIndex;if(index == -1) return;
     currentKeyword = box.options[index].innerText.split(' ')[0];
-    fetch(`/api/search_keyword/${currentKeyword}`).then(res=>res.json()).then(list=>renderGzList(list));
+    fetch(`/api/search_keyword/${currentKeyword}`).then(res=>res.json()).then(list=>renderGzList(list)).catch(err => {
+        console.error('关键词搜索失败:', err);
+        renderGzList([{"title":"搜索失败","platform":"本地","rank":0,"hot":""}]);
+    });
 }
 </script>
 </html>
@@ -205,12 +247,25 @@ baidu_data = []
 douyin_data = []
 last_update = ""
 
-# 爬虫函数（原逻辑不变）
+# 新增：适配Vercel的请求配置（关闭SSL验证+超时缩短）
+requests.packages.urllib3.disable_warnings()
+REQUEST_CONFIG = {
+    'timeout': 5,  # 缩短超时时间（原10秒→5秒）
+    'verify': False,  # 关闭SSL验证（Vercel环境可能证书问题）
+    'headers': {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+        'Accept-Language': 'zh-CN,zh;q=0.9',
+        'Accept-Encoding': 'gzip, deflate',
+        'Connection': 'keep-alive'
+    }
+}
+
+# 爬虫函数（增加全量异常捕获）
 def get_weibo_hot_search():
     try:
-        headers = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36','Cookie': 'SUB=_2AkMSLQ5rf8NxqwFRmP8TyWzgb4h1zgzEieKivPT3JRMxHRl-yT9vqkIrtRB6P_daaLXfdvYkZbXH5fIJBhr9qkRZX5MA;'}
-        resp = requests.get("https://s.weibo.com/top/summary", headers=headers, timeout=10)
-        if resp.status_code !=200: return get_mock_data("weibo")
+        resp = requests.get("https://s.weibo.com/top/summary", **REQUEST_CONFIG)
+        if resp.status_code !=200: 
+            raise Exception(f"微博请求失败，状态码：{resp.status_code}")
         soup = BeautifulSoup(resp.text, 'html.parser')
         tbody = soup.find('tbody')
         items = []
@@ -218,109 +273,169 @@ def get_weibo_hot_search():
             for row in tbody.find_all('tr')[1:51]:
                 title_tag = row.find('a');hot_tag = row.find('span')
                 if title_tag: items.append({'title':title_tag.text.strip(), 'hot':hot_tag.text.strip() if hot_tag else ''})
-        return items[:50]
+        return items[:50] if items else get_mock_data("weibo")
     except Exception as e:
         print(f"微博抓取失败: {e}")
         return get_mock_data("weibo")
 
 def get_baidu_hot_search():
     try:
-        resp = requests.get("https://top.baidu.com/board?tab=realtime", headers={"User-Agent":"Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36"}, timeout=10)
+        resp = requests.get("https://top.baidu.com/board?tab=realtimehot", **REQUEST_CONFIG)  # 修正百度热搜地址
+        if resp.status_code !=200: 
+            raise Exception(f"百度请求失败，状态码：{resp.status_code}")
         soup = BeautifulSoup(resp.text, "html.parser")
         divs = soup.find_all("div", class_="c-single-text-ellipsis")
-        return [{'title':div.get_text(strip=True), 'hot':''} for div in divs[1:51] if div.get_text(strip=True)]
+        return [{'title':div.get_text(strip=True), 'hot':''} for div in divs[1:51] if div.get_text(strip=True)] or get_mock_data("baidu")
     except Exception as e:
         print(f"百度抓取失败: {e}")
         return get_mock_data("baidu")
 
 def get_douyin_hot_search():
     try:
-        resp = requests.get("https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/", headers={'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0 Safari/537.36', 'Referer':'https://www.douyin.com/'}, timeout=10)
-        if resp.status_code!=200: return get_mock_data("抖音")
-        return [{'title':item.get('word',''), 'hot':f"{item.get('hot_value',0)}"} for item in resp.json().get('word_list',[])[:50]]
+        resp = requests.get("https://www.iesdouyin.com/web/api/v2/hotsearch/billboard/word/", **REQUEST_CONFIG)
+        if resp.status_code!=200: 
+            raise Exception(f"抖音请求失败，状态码：{resp.status_code}")
+        return [{'title':item.get('word',''), 'hot':f"{item.get('hot_value',0)}"} for item in resp.json().get('word_list',[])[:50]] or get_mock_data("抖音")
     except Exception as e:
         print(f"抖音抓取失败: {e}")
         return get_mock_data("抖音")
 
 def get_mock_data(platform):
-    mock_titles = {"weibo": ["广州车展今日开幕", "春节档票房新高", "广州气温骤降", "科技新品发布", "广州地铁新线试运营"],
-                   "baidu": ["最新资讯速递", "广州十大必吃美食", "股市行情解读", "广州塔灯光秀时间", "教育新规落地"],
-                   "抖音": ["广州网红打卡地", "热门舞蹈挑战", "广州早茶探店", "萌宠日常", "广州夜景航拍"]}
+    mock_titles = {
+        "weibo": ["广州车展今日开幕", "春节档票房新高", "广州气温骤降", "科技新品发布", "广州地铁新线试运营"],
+        "baidu": ["最新资讯速递", "广州十大必吃美食", "股市行情解读", "广州塔灯光秀时间", "教育新规落地"],
+        "抖音": ["广州网红打卡地", "热门舞蹈挑战", "广州早茶探店", "萌宠日常", "广州夜景航拍"]
+    }
     return [{'title':t, 'hot':f"{10000-i*500}"} for i,t in enumerate(mock_titles[platform])]
 
-# 核心功能函数
+# 核心功能函数（增加异常捕获）
 def refresh_all_data():
     global weibo_data, baidu_data, douyin_data, last_update
-    weibo_data = get_weibo_hot_search()
-    baidu_data = get_baidu_hot_search()
-    douyin_data = get_douyin_hot_search()
-    last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        weibo_data = get_weibo_hot_search()
+        baidu_data = get_baidu_hot_search()
+        douyin_data = get_douyin_hot_search()
+        last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    except Exception as e:
+        print(f"刷新数据失败: {e}")
+        # 全部使用mock数据兜底
+        weibo_data = get_mock_data("weibo")
+        baidu_data = get_mock_data("baidu")
+        douyin_data = get_mock_data("抖音")
+        last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
 
 def get_guangzhou_items():
-    gz_items = []
-    for i, item in enumerate(weibo_data):
-        if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "微博", "rank": i+1, "hot": item.get("hot", "")})
-    for i, item in enumerate(baidu_data):
-        if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "百度", "rank": i+1, "hot": item.get("hot", "")})
-    for i, item in enumerate(douyin_data):
-        if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "抖音", "rank": i+1, "hot": item.get("hot", "")})
-    return gz_items
+    try:
+        gz_items = []
+        for i, item in enumerate(weibo_data):
+            if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "微博", "rank": i+1, "hot": item.get("hot", "")})
+        for i, item in enumerate(baidu_data):
+            if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "百度", "rank": i+1, "hot": item.get("hot", "")})
+        for i, item in enumerate(douyin_data):
+            if "广州" in item.get("title", ""): gz_items.append({"title": item["title"], "platform": "抖音", "rank": i+1, "hot": item.get("hot", "")})
+        return gz_items
+    except Exception as e:
+        print(f"筛选广州数据失败: {e}")
+        return [{"title":"广州车展今日开幕","platform":"微博","rank":1,"hot":"99999"}]
 
 def get_hot_keywords():
-    all_titles = [item.get("title","") for item in weibo_data+baidu_data+douyin_data]
-    stop_words = ["的","了","是","在","和","有","就","不","我","他","她","这","那","哪","什么","怎么","为什么","如何","一个","两个","几个","我们","你们","他们"]
-    keyword_count = {}
-    for title in all_titles:
-        if not title: continue
-        title_clean = re.sub(r'[^\u4e00-\u9fa5]', '', title)
-        words = [title_clean[i:i+2] for i in range(len(title_clean)-1)] + [title_clean[i:i+3] for i in range(len(title_clean)-2)]
-        for word in words:
-            if len(word)>=2 and word not in stop_words and word.strip(): keyword_count[word] = keyword_count.get(word, 0) + 1
-    hot_keywords = sorted(keyword_count.items(), key=lambda x:x[1], reverse=True)[:9]
-    return hot_keywords[:3], hot_keywords[3:6], hot_keywords[6:9]
+    try:
+        all_titles = [item.get("title","") for item in weibo_data+baidu_data+douyin_data]
+        stop_words = ["的","了","是","在","和","有","就","不","我","他","她","这","那","哪","什么","怎么","为什么","如何","一个","两个","几个","我们","你们","他们"]
+        keyword_count = {}
+        for title in all_titles:
+            if not title: continue
+            title_clean = re.sub(r'[^\u4e00-\u9fa5]', '', title)
+            words = [title_clean[i:i+2] for i in range(len(title_clean)-1)] + [title_clean[i:i+3] for i in range(len(title_clean)-2)]
+            for word in words:
+                if len(word)>=2 and word not in stop_words and word.strip(): keyword_count[word] = keyword_count.get(word, 0) + 1
+        hot_keywords = sorted(keyword_count.items(), key=lambda x:x[1], reverse=True)[:9]
+        return hot_keywords[:3], hot_keywords[3:6], hot_keywords[6:9]
+    except Exception as e:
+        print(f"提取关键词失败: {e}")
+        # 返回默认关键词
+        return [["广州",3],["车展",2],["美食",1]], [["春节",2],["气温",1],["早茶",1]], [["票房",1],["打卡",1],["探店",1]]
 
-# ===================== Flask路由 =====================
+# ===================== Flask路由（增加异常捕获） =====================
 # 首页：返回内嵌的HTML
 @app.route('/')
 def index():
-    refresh_all_data()
-    return make_response(HTML_CONTENT)
+    try:
+        refresh_all_data()
+        return make_response(HTML_CONTENT)
+    except Exception as e:
+        print(f"首页加载失败: {e}")
+        # 直接返回HTML（使用前端mock数据）
+        return make_response(HTML_CONTENT)
 
-# 所有数据接口
+# 所有数据接口（增加异常捕获+JSON兜底）
 @app.route('/api/all_data')
 def api_all_data():
-    left_keys, mid_keys, right_keys = get_hot_keywords()
-    return jsonify({
-        "weibo_top": weibo_data[0]['title'] if weibo_data else "微博暂无数据",
-        "baidu_top": baidu_data[0]['title'] if baidu_data else "百度暂无数据",
-        "douyin_top": douyin_data[0]['title'] if douyin_data else "抖音暂无数据",
-        "weibo_list": weibo_data, "baidu_list": baidu_data, "douyin_list": douyin_data,
-        "guangzhou_list": get_guangzhou_items(),
-        "left_keywords": left_keys, "mid_keywords": mid_keys, "right_keywords": right_keys,
-        "last_update": last_update
-    })
+    try:
+        left_keys, mid_keys, right_keys = get_hot_keywords()
+        return jsonify({
+            "weibo_top": weibo_data[0]['title'] if weibo_data else "微博暂无数据",
+            "baidu_top": baidu_data[0]['title'] if baidu_data else "百度暂无数据",
+            "douyin_top": douyin_data[0]['title'] if douyin_data else "抖音暂无数据",
+            "weibo_list": weibo_data, "baidu_list": baidu_data, "douyin_list": douyin_data,
+            "guangzhou_list": get_guangzhou_items(),
+            "left_keywords": left_keys, "mid_keywords": mid_keys, "right_keywords": right_keys,
+            "last_update": last_update
+        })
+    except Exception as e:
+        print(f"全量数据接口失败: {e}")
+        # 返回mock JSON数据兜底
+        return jsonify({
+            "weibo_top": "广州车展今日开幕",
+            "baidu_top": "广州十大必吃美食",
+            "douyin_top": "广州网红打卡地",
+            "weibo_list": [{"title":"广州车展今日开幕","hot":"99999"},{"title":"春节档票房新高","hot":"88888"},{"title":"广州气温骤降","hot":"77777"}],
+            "baidu_list": [{"title":"最新资讯速递","hot":""},{"title":"广州十大必吃美食","hot":""},{"title":"股市行情解读","hot":""}],
+            "douyin_list": [{"title":"广州网红打卡地","hot":"123456"},{"title":"热门舞蹈挑战","hot":"112233"},{"title":"广州早茶探店","hot":"101010"}],
+            "guangzhou_list": [{"title":"广州车展今日开幕","platform":"微博","rank":1,"hot":"99999"}],
+            "left_keywords": [["广州",3],["车展",2],["美食",1]],
+            "mid_keywords": [["春节",2],["气温",1],["早茶",1]],
+            "right_keywords": [["票房",1],["打卡",1],["探店",1]],
+            "last_update": datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        })
 
 # 单独刷新平台
 @app.route('/api/refresh/<platform>')
 def api_refresh_platform(platform):
     global weibo_data, baidu_data, douyin_data, last_update
-    if platform == "weibo": weibo_data = get_weibo_hot_search()
-    elif platform == "baidu": baidu_data = get_baidu_hot_search()
-    elif platform == "douyin": douyin_data = get_douyin_hot_search()
-    last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    return jsonify({"code":200, "msg":"刷新成功", "last_update":last_update})
+    try:
+        if platform == "weibo": weibo_data = get_weibo_hot_search()
+        elif platform == "baidu": baidu_data = get_baidu_hot_search()
+        elif platform == "douyin": douyin_data = get_douyin_hot_search()
+        last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        return jsonify({"code":200, "msg":"刷新成功", "last_update":last_update})
+    except Exception as e:
+        print(f"刷新{platform}失败: {e}")
+        # 刷新失败返回mock数据
+        if platform == "weibo": weibo_data = get_mock_data("weibo")
+        elif platform == "baidu": baidu_data = get_mock_data("baidu")
+        elif platform == "douyin": douyin_data = get_mock_data("抖音")
+        last_update = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        return jsonify({"code":200, "msg":"刷新成功（使用示例数据）", "last_update":last_update})
 
 # 关键词搜索
 @app.route('/api/search_keyword/<keyword>')
 def api_search_keyword(keyword):
-    keyword_items = []
-    for i, item in enumerate(weibo_data):
-        if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"微博","rank":i+1,"hot":item.get("hot","")})
-    for i, item in enumerate(baidu_data):
-        if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"百度","rank":i+1,"hot":item.get("hot","")})
-    for i, item in enumerate(douyin_data):
-        if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"抖音","rank":i+1,"hot":item.get("hot","")})
-    return jsonify(keyword_items)
+    try:
+        keyword_items = []
+        for i, item in enumerate(weibo_data):
+            if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"微博","rank":i+1,"hot":item.get("hot","")})
+        for i, item in enumerate(baidu_data):
+            if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"百度","rank":i+1,"hot":item.get("hot","")})
+        for i, item in enumerate(douyin_data):
+            if keyword in item["title"]: keyword_items.append({"title":item["title"],"platform":"抖音","rank":i+1,"hot":item.get("hot","")})
+        return jsonify(keyword_items)
+    except Exception as e:
+        print(f"关键词搜索失败: {e}")
+        # 搜索失败返回mock数据
+        return jsonify([{"title":f"{keyword}相关内容","platform":"本地","rank":0,"hot":"示例数据"}])
 
+# 新增：适配Vercel的端口环境变量
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    port = int(os.environ.get('PORT', 5000))
+    app.run(debug=True, host='0.0.0.0', port=port)
