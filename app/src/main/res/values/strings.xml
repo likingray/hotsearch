@@ -1,0 +1,32 @@
+<resources>
+    <string name="app_name">热搜聚合Widget</string>
+    <string name="widget_name">热搜榜单</string>
+    <string name="settings_title">设置</string>
+    <string name="widget_configure">配置热搜Widget</string>
+    <string name="pref_font_size_key">font_size</string>
+    <string name="pref_font_size_title">字体大小</string>
+    <string name="pref_font_size_summary">调整Widget显示的字体大小</string>
+    <string name="pref_update_interval_key">update_interval</string>
+    <string name="pref_update_interval_title">自动刷新间隔</string>
+    <string name="pref_update_interval_summary">设置热搜数据自动刷新的时间间隔</string>
+    <string name="pref_sources_key">enabled_sources</string>
+    <string name="pref_sources_title">启用的数据源</string>
+    <string name="pref_sources_summary">选择要显示的热搜平台</string>
+    <string name="source_weibo">微博热搜</string>
+    <string name="source_baidu">百度热搜</string>
+    <string name="source_douyin">抖音热榜</string>
+    <string name="hot_keywords_title">高频词</string>
+    <string name="loading">加载中...</string>
+    <string name="error_load">加载失败</string>
+    <string name="no_data">暂无数据</string>
+    <string name="refresh">刷新</string>
+    <string name="last_updated">最后更新: %s</string>
+    <string name="font_size_small">小 (10sp)</string>
+    <string name="font_size_medium">中 (12sp)</string>
+    <string name="font_size_large">大 (14sp)</string>
+    <string name="interval_15min">15分钟</string>
+    <string name="interval_30min">30分钟</string>
+    <string name="interval_1hour">1小时</string>
+    <string name="interval_2hour">2小时</string>
+    <string name="widget_click_open_browser">打开浏览器查看</string>
+</resources>

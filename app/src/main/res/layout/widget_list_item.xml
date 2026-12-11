@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:padding="6dp"
+    android:background="@color/widget_item_bg"
+    android:gravity="center_vertical"
+    android:minHeight="32dp">
+
+    <TextView
+        android:id="@+id/item_rank"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:text="1."
+        android:textSize="11sp"
+        android:textColor="@color/rank_1"
+        android:textStyle="bold"
+        android:gravity="end"
+        android:layout_marginEnd="4dp" />
+
+    <TextView
+        android:id="@+id/item_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="热搜标题"
+        android:textSize="11sp"
+        android:textColor="@color/text_primary"
+        android:maxLines="1"
+        android:ellipsize="end" />
+
+    <TextView
+        android:id="@+id/item_hot"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="99999"
+        android:textSize="9sp"
+        android:textColor="@color/text_hot"
+        android:layout_marginStart="4dp"
+        android:visibility="gone" />
+
+</LinearLayout>

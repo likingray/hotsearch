@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="显示设置">
+
+        <ListPreference
+            android:key="@string/pref_font_size_key"
+            android:title="@string/pref_font_size_title"
+            android:summary="@string/pref_font_size_summary"
+            android:entries="@array/font_size_entries"
+            android:entryValues="@array/font_size_values"
+            android:defaultValue="12"
+            android:dialogTitle="@string/pref_font_size_title" />
+
+        <ListPreference
+            android:key="@string/pref_update_interval_key"
+            android:title="@string/pref_update_interval_title"
+            android:summary="@string/pref_update_interval_summary"
+            android:entries="@array/update_interval_entries"
+            android:entryValues="@array/update_interval_values"
+            android:defaultValue="1800000"
+            android:dialogTitle="@string/pref_update_interval_title" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="数据源设置">
+
+        <MultiSelectListPreference
+            android:key="@string/pref_sources_key"
+            android:title="@string/pref_sources_title"
+            android:summary="@string/pref_sources_summary"
+            android:entries="@array/source_entries"
+            android:entryValues="@array/source_values"
+            android:defaultValue="@array/source_default_values"
+            android:dialogTitle="@string/pref_sources_title" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

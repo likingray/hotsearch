@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="font_size_entries">
+        <item>@string/font_size_small</item>
+        <item>@string/font_size_medium</item>
+        <item>@string/font_size_large</item>
+    </string-array>
+    <string-array name="font_size_values">
+        <item>10</item>
+        <item>12</item>
+        <item>14</item>
+    </string-array>
+
+    <string-array name="update_interval_entries">
+        <item>@string/interval_15min</item>
+        <item>@string/interval_30min</item>
+        <item>@string/interval_1hour</item>
+        <item>@string/interval_2hour</item>
+    </string-array>
+    <string-array name="update_interval_values">
+        <item>900000</item>
+        <item>1800000</item>
+        <item>3600000</item>
+        <item>7200000</item>
+    </string-array>
+
+    <string-array name="source_entries">
+        <item>@string/source_weibo</item>
+        <item>@string/source_baidu</item>
+        <item>@string/source_douyin</item>
+    </string-array>
+    <string-array name="source_values">
+        <item>weibo</item>
+        <item>baidu</item>
+        <item>douyin</item>
+    </string-array>
+    <string-array name="source_default_values">
+        <item>weibo</item>
+        <item>baidu</item>
+        <item>douyin</item>
+    </string-array>
+</resources>

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/widget_bg"
+    android:padding="4dp">
+
+    <!-- High-frequency keywords section (top) -->
+    <LinearLayout
+        android:id="@+id/keyword_section"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@color/keyword_bg"
+        android:padding="6dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/keyword_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/hot_keywords_title"
+            android:textSize="11sp"
+            android:textColor="@color/text_secondary"
+            android:textStyle="bold"
+            android:layout_marginEnd="8dp" />
+
+        <LinearLayout
+            android:id="@+id/keyword_container"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical" />
+
+    </LinearLayout>
+
+    <!-- Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/divider"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp" />
+
+    <!-- Three columns for hot search lists -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:gravity="top">
+
+        <!-- Column 1: Weibo -->
+        <LinearLayout
+            android:id="@+id/column_weibo"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="2dp"
+            android:layout_marginEnd="2dp">
+
+            <TextView
+                android:id="@+id/title_weibo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="微博热搜"
+                android:textSize="11sp"
+                android:textColor="@color/weibo_color"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:padding="4dp"
+                android:background="@color/widget_title_bg" />
+
+            <ListView
+                android:id="@+id/list_weibo"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="@color/divider"
+                android:dividerHeight="1dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+
+        </LinearLayout>
+
+        <!-- Column 2: Baidu -->
+        <LinearLayout
+            android:id="@+id/column_baidu"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="2dp"
+            android:layout_marginStart="2dp"
+            android:layout_marginEnd="2dp">
+
+            <TextView
+                android:id="@+id/title_baidu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="百度热搜"
+                android:textSize="11sp"
+                android:textColor="@color/baidu_color"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:padding="4dp"
+                android:background="@color/widget_title_bg" />
+
+            <ListView
+                android:id="@+id/list_baidu"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="@color/divider"
+                android:dividerHeight="1dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+
+        </LinearLayout>
+
+        <!-- Column 3: Douyin -->
+        <LinearLayout
+            android:id="@+id/column_douyin"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:padding="2dp"
+            android:layout_marginStart="2dp">
+
+            <TextView
+                android:id="@+id/title_douyin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="抖音热榜"
+                android:textSize="11sp"
+                android:textColor="@color/douyin_color"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:padding="4dp"
+                android:background="@color/widget_title_bg" />
+
+            <ListView
+                android:id="@+id/list_douyin"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:divider="@color/divider"
+                android:dividerHeight="1dp"
+                android:listSelector="@android:color/transparent"
+                android:scrollbars="none" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- Footer with last update time -->
+    <TextView
+        android:id="@+id/footer_update"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/last_updated"
+        android:textSize="9sp"
+        android:textColor="@color/text_secondary"
+        android:gravity="center"
+        android:padding="4dp"
+        android:background="@color/widget_title_bg" />
+
+</LinearLayout>
